@@ -1,0 +1,10 @@
+name = "free-tier-reality-api"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Set PAY_TO in the Cloudflare dashboard (Workers > Settings > Variables)
+# or: wrangler secret put PAY_TO
+[vars]
+PRICE_ATOMIC = "50000"
+FACILITATOR_URL = "https://facilitator.payai.network"
+NETWORK = "eip155:8453"
