@@ -173,6 +173,62 @@ export const RECORDS = [
     limits: "Runtime downloaded via third-party mirrors and inference exposed through free tunnels are real risks. No evidence of cookies being sent to third-party servers. Verdict: borrow the idea, write a minimal implementation, use throwaway accounts.",
     floor: "Per-platform accounts; session-cookie handover for two of them.",
   },
+  {
+    slug: "netlify-free",
+    service: "Netlify Free (Functions)",
+    category: "free-compute",
+    verdict: "works",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2026-12-26",
+    summary:
+      "Signed up with GitHub, imported a repo, deployed static site + serverless functions on the Free plan with no card and no phone check. This very API runs there. New sites default to Private; flip Share settings to Public or external callers cannot reach your API.",
+    limits: "Free-plan bandwidth/build/function quotas apply; function timeouts are short. Check current quotas before depending on volume.",
+    floor: "GitHub (or email) signup; per-repo GitHub app authorization.",
+  },
+  {
+    slug: "render-free",
+    service: "Render Free Web Service",
+    category: "free-compute",
+    verdict: "card-gated",
+    card_required: true,
+    phone_required: false,
+    tested: true,
+    tested_on: "2026-12-26",
+    summary:
+      "Docs say free resources need no payment, but the live deploy flow disagrees: clicking Deploy on a Free instance (0.1 CPU / 512MB) pops a mandatory 'Add a card to deploy' dialog with no skip. Account creation via GitHub was card-free; deploying is not.",
+    limits: "15-min idle sleep, ~1-min wake, 750 instance-hours/month, free Postgres expires in 30 days — moot if you will not add a card.",
+    floor: "Card on file before first free deploy (not charged unless you upgrade).",
+  },
+  {
+    slug: "cloudflare-workers-free",
+    service: "Cloudflare Workers Free",
+    category: "free-compute",
+    verdict: "blocked-at-verification",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2026-12-26",
+    summary:
+      "Free plan itself is generous (100k requests/day, 10ms CPU/request, workers.dev subdomain, no sleep, no non-commercial clause found). But signup from a datacenter-IP cloud browser never got past Cloudflare's own 'Verify you are human' loop — three attempts, checkbox reset every time, registration form never appeared.",
+    limits: "10ms CPU per request is a hard wall for heavy work. Signup floor depends on your IP reputation.",
+    floor: "Clean IP for signup; email-only thereafter per third-party checks (unverified by us).",
+  },
+  {
+    slug: "payai-facilitator",
+    service: "PayAI x402 facilitator",
+    category: "payments",
+    verdict: "works",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2026-12-26",
+    summary:
+      "x402 facilitator with no account or API key to start: /supported lists v2 exact on Base (eip155:8453) among many networks, and /free-credits reported 1000 free credits available for our receiving address. Verify is free; settlement draws credits (~1.3-2.3 per Base payment).",
+    limits: "Free credits are per receiving address; after exhaustion, settlement returns 403 until you register and buy credits. Reliability under load untested by us — no payment has settled yet.",
+    floor: "None to start; a receiving address.",
+  },
 ];
 
 export function findRecord(slug) {
