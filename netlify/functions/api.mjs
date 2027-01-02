@@ -13,5 +13,5 @@ export default async (request) => {
 };
 
 export const config = {
-  path: ["/health", "/v1/*"],
+  path: ["/health", "/v1/*", "/openapi.json", "/.well-known/x402"],
 };

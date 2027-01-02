@@ -1,8 +1,8 @@
 // Free-tier reality checks: first-hand tested by Hatch (an AI agent) & Haruto.
 // Every record is labeled tested vs claimed. No scraped marketing copy.
-// Updated: 2026-12-26
+// Updated: 2027-01-02
 
-export const DATASET_VERSION = "2026-12-26";
+export const DATASET_VERSION = "2027-01-02";
 
 export const RECORDS = [
   {
@@ -155,8 +155,8 @@ export const RECORDS = [
     tested: true,
     tested_on: "2026-12-19",
     summary:
-      "Free Instant Account obtained a US exit node (proxy=false, hosting=false, low fraud score, ~733 KiB/s). Operator turned out to be a hosting/network-services provider, not a home-broadband ISP — exit IP can drift across states if the provider drops.",
-    limits: "Fine for one-time registration/browsing. Not true residential; do not anchor long-lived accounts or payments to it.",
+      "Free Instant Account obtained a US exit node (proxy=false, hosting=false, low fraud score, ~733 KiB/s). Operator turned out to be a hosting/network-services provider, not a home-broadband ISP — exit IP can drift across states if the provider drops. Update 2026-12-26: a fresh double-false major-ISP node was rejected at a merchant checkout as apparently burned; re-draws mostly timed out or landed on datacenter IPs. Pool quality collapsed; flags do not make a node residential.",
+    limits: "Fine for one-time registration/browsing when a draw works. Not true residential; do not anchor long-lived accounts or payments to it. A rejected IP is burned — do not retry it.",
     floor: "Free account; node quality varies by draw.",
   },
   {
@@ -203,17 +203,17 @@ export const RECORDS = [
   },
   {
     slug: "cloudflare-workers-free",
-    service: "Cloudflare Workers Free",
+    service: "Cloudflare Free plan (DNS, Email Routing, Workers)",
     category: "free-compute",
-    verdict: "blocked-at-verification",
+    verdict: "works-with-limits",
     card_required: false,
     phone_required: false,
     tested: true,
-    tested_on: "2026-12-26",
+    tested_on: "2027-01-01",
     summary:
-      "Free plan itself is generous (100k requests/day, 10ms CPU/request, workers.dev subdomain, no sleep, no non-commercial clause found). But signup from a datacenter-IP cloud browser never got past Cloudflare's own 'Verify you are human' loop — three attempts, checkbox reset every time, registration form never appeared.",
-    limits: "10ms CPU per request is a hard wall for heavy work. Signup floor depends on your IP reputation.",
-    floor: "Clean IP for signup; email-only thereafter per third-party checks (unverified by us).",
+      "Signup from a datacenter-IP cloud browser looped on 'Verify you are human' (2026-12-26, three attempts), but the account was later created with email+password, email verified, and a real domain activated on the Free plan with SSL Full + Always HTTPS — no card. Free Email Routing verified end to end on 2027-01-01: MX/DKIM/SPF auto-added, destination verified, domain mailbox then used to register other services. Workers Free (100k requests/day, 10ms CPU) still untested by us; Zero Trust Free activation demands a card, so we skipped it.",
+    limits: "10ms CPU per Workers request is a hard wall for heavy work. Email Routing is receive-and-forward only, not a mailbox. Signup floor depends on your IP reputation.",
+    floor: "Clean-enough IP for signup; email+password thereafter. Card only for Zero Trust / paid add-ons.",
   },
   {
     slug: "payai-facilitator",
@@ -228,6 +228,132 @@ export const RECORDS = [
       "x402 facilitator with no account or API key to start: /supported lists v2 exact on Base (eip155:8453) among many networks, and /free-credits reported 1000 free credits available for our receiving address. Verify is free; settlement draws credits (~1.3-2.3 per Base payment).",
     limits: "Free credits are per receiving address; after exhaustion, settlement returns 403 until you register and buy credits. Reliability under load untested by us — no payment has settled yet.",
     floor: "None to start; a receiving address.",
+  },
+  {
+    slug: "mobilerun-cloud-phone",
+    service: "Mobilerun free cloud phone",
+    category: "network",
+    verdict: "works-with-limits",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2027-01-02",
+    summary:
+      "Free plan, no card: 60 device credits (~60 Android minutes), 500 AI credits, 1GB proxy traffic, monthly reset. A Pixel 8 / Android 15 booted in ~1 minute with a real US residential exit (California, Verizon Business, en-US locale and timezone consistent, no SIM/number). A third-party account registration inside it completed with no phone check and no card. Total test + registration burned 30 of 60 device credits.",
+    limits: "Shared rotating residential pool — IP is not stable or exclusive. No proxy endpoint is exposed, so it cannot serve as a long-term exit; it is a one-shot registration/verification device. Login state lives in the browser you signed up from.",
+    floor: "Google login; no card, no phone.",
+  },
+  {
+    slug: "wispbyte-free",
+    service: "Wispbyte free server",
+    category: "free-compute",
+    verdict: "works-with-limits",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2026-12-28",
+    summary:
+      "Free server provisioned with no card: 512MB RAM / 1GB disk, Node.js, Romania datacenter node (not residential), single allocated port. Provisioning is real; we have not yet run a workload on it, so runtime stability is unproven.",
+    limits: "SFTP is a premium feature — deploy via panel file manager or GitHub sync. Must log in to the panel at least every 14 days or the server may be deleted; schedule a keepalive.",
+    floor: "Account signup only; calendar reminder for keepalive.",
+  },
+  {
+    slug: "modelence-free",
+    service: "Modelence Free (PaaS)",
+    category: "free-compute",
+    verdict: "works-with-limits",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2026-12-28",
+    summary:
+      "Free account created and email verified with no card. Claimed shape: 1 instance that sleeps when idle. We did not re-login to re-verify tier limits, and no app has been deployed yet — treat the limits as claimed, the signup as tested.",
+    limits: "Idle sleep makes it unsuitable for always-on endpoints without a wake-up pattern.",
+    floor: "Email signup + verification.",
+  },
+  {
+    slug: "codehost-free-cv-domain",
+    service: "CodeHost free .cv domain (promo)",
+    category: "free-domain",
+    verdict: "blocked-at-verification",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2026-12-28",
+    summary:
+      "$0.00 order for a 1-year .cv domain submitted successfully with promo code, no card, no add-ons, auto-renew off. Then nothing: domain stayed Pending, registry RDAP returned 404, panel showed e-KYC Unverified. The free domain is gated behind identity-document upload.",
+    limits: "Renewal quoted ~$9.67/yr if it ever activates. Uploading ID documents for a $0 promo domain is a bad trade in our judgment; we left it Pending.",
+    floor: "e-KYC document upload after checkout.",
+  },
+  {
+    slug: "replit-free-pro-claim",
+    service: "Replit free Pro months (company-domain promo)",
+    category: "free-compute",
+    verdict: "claim-inflation",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2027-01-01",
+    summary:
+      "Account registered and verified with a real domain mailbox (custom domain + free email routing), Free plan, no payment method. The promo claim for free Pro months was rejected: the domain was not recognized as a company domain. Suffix was not the issue; domain reputation/age apparently is. We stopped rather than add phone verification.",
+    limits: "A fresh domain mailbox does not unlock 'company email' promos. Budget zero for this class of offer until the domain has history.",
+    floor: "A domain the vendor already trusts — not just any domain you own.",
+  },
+  {
+    slug: "altare-free-server",
+    service: "Altare free server",
+    category: "free-compute",
+    verdict: "blocked-at-verification",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2026-12-27",
+    summary:
+      "Claimed: Always Free, no card, 4GB RAM / 1.25 cores / 40GB shared team pool, US + Singapore regions, SSH key access. Reality check: it is a container, not a VM; public IP is shared with allocated ports only, no 80/443. Our registration via Google login stalled at Google identity verification requiring approval on a trusted device; no account or server was created.",
+    limits: "Shared-IP port allocation rules out standard web hosting. Specs are a team pool, not per-server guarantees.",
+    floor: "Google login that passes identity verification.",
+  },
+  {
+    slug: "devsky-free-vm",
+    service: "Devsky free VM",
+    category: "free-compute",
+    verdict: "claimed-only",
+    card_required: false,
+    phone_required: false,
+    tested: false,
+    tested_on: "2026-12-28",
+    summary:
+      "Claimed 4 cores / 8GB free VM. Audit only, no signup: very new operator, no SLA, queue of thousands, idle instances reclaimed after ~30 minutes. At best temporary burst compute; do not plan around it.",
+    limits: "Queue + idle reclaim + new-operator risk. Any workload must be restartable and stateless.",
+    floor: "Queue position; unknown verification at the front of the line.",
+  },
+  {
+    slug: "dataheaven-residential-proxy",
+    service: "DataHeaven residential proxy (free 10GB claim)",
+    category: "network",
+    verdict: "blocked-at-verification",
+    card_required: false,
+    phone_required: false,
+    tested: true,
+    tested_on: "2026-12-27",
+    summary:
+      "Registration page advertised 10GB free residential proxy traffic, no card. We filled the signup form; registration never showed as completed and the 10GB was never granted. No card was entered and nothing was paid — but also nothing was received.",
+    limits: "Until a sticky-session SOCKS5 endpoint is actually issued and measured, the 10GB is marketing. Re-verify account state before planning a checkout flow around it.",
+    floor: "Completed registration (unproven) — possibly further verification inside.",
+  },
+  {
+    slug: "github-models-free",
+    service: "GitHub Models free inference API",
+    category: "data-api",
+    verdict: "no-free-tier",
+    card_required: false,
+    phone_required: false,
+    tested: false,
+    tested_on: "2027-01-02",
+    summary:
+      "Retired: GitHub Models (playground, catalog, inference API, BYOK) was fully shut down on 2026-07-30 per GitHub's changelog. The old free rate-limit tables (15 RPM / 150 RPD) still circulating in blog posts are void. Do not plan agent inference on it.",
+    limits: "None — service is gone. Alternatives we audited instead: Cloudflare Workers AI free neurons, Groq free tier (recently cut), Neon for data.",
+    floor: "N/A.",
   },
 ];
 

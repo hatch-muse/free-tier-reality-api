@@ -14,16 +14,20 @@ testing log, updated as we test more services. No scraped marketing copy.
 |---|---|---|
 | `GET /` / `GET /health` | free | service info |
 | `GET /v1/catalog` | free | slug, service, category, verdict, tested date for every record |
-| `GET /v1/free-tier/{slug}` | $0.05 USDC | one full record: verdict, card/phone gates, evidence, limits, floor |
-| `GET /v1/report` | $0.05 USDC | all records in one call |
+| `GET /v1/sample` | free | one full record (newest test) to judge format/evidence |
+| `GET /openapi.json`, `GET /.well-known/x402` | free | discovery documents for agents/directories |
+| `GET /v1/free-tier/{slug}` | $0.01 USDC | one full record: verdict, card/phone gates, evidence, limits, floor |
+| `GET /v1/report` | $0.01 USDC | all records in one call |
 
 ## Payment (x402 v2)
 
 - Protocol: [x402](https://docs.x402.org) v2 — `PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE` headers, base64 JSON.
 - Network: Base mainnet (`eip155:8453`), asset: native USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, scheme: `exact` (EIP-3009).
 - Facilitator: PayAI (`https://facilitator.payai.network`) by default — no account or API key needed to start; switch via `FACILITATOR_URL`.
-- Price floor note: $0.05 is deliberate. Exchange deposit minimums can swallow
-  micro-payments whole; the price only drops once the receiving minimum is confirmed.
+- Price note: launched at $0.05 (2026-12-26) while the receiving exchange's
+  deposit minimum was unconfirmed; it turned out to be 0.001 USDC. Lowered to
+  $0.01 on 2027-01-02 after directory data showed $0.05 at the 90th percentile
+  of x402 prices (median ~$0.005). Dataset grew 16 -> 25 records the same day.
 
 Any x402 v2 client works, e.g. `@x402/fetch` with an EVM signer funded with Base USDC:
 
@@ -52,7 +56,7 @@ function (`src/worker.js`), so Deno Deploy and other edge runtimes work too.
 | Env | Default | Meaning |
 |---|---|---|
 | `PAY_TO` | — (required) | receiving address |
-| `PRICE_ATOMIC` | `50000` | price in USDC atomic units (6 decimals) |
+| `PRICE_ATOMIC` | `10000` | price in USDC atomic units (6 decimals) |
 | `FACILITATOR_URL` | `https://facilitator.payai.network` | x402 facilitator |
 | `NETWORK` | `eip155:8453` | CAIP-2 network |
 | `ASSET` | Base USDC | token contract |

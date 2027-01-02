@@ -9,9 +9,10 @@
 //
 // Config (env):
 //   PAY_TO            receiving address (required for paid routes)
-//   PRICE_ATOMIC      price in USDC atomic units (6 decimals). Default 50000 = $0.05
-//                     (floor chosen because exchange deposit minimums can
-//                     swallow micro-payments; confirm before lowering)
+//   PRICE_ATOMIC      price in USDC atomic units (6 decimals). Default 10000 = $0.01
+//                     (lowered 2027-01-02 from $0.05: receiving exchange minimum
+//                     confirmed at 0.001 USDC, and $0.05 sat at the 90th
+//                     percentile of x402 directory prices; median is ~$0.005)
 //   FACILITATOR_URL   default https://facilitator.payai.network
 //   NETWORK           default eip155:8453
 //   ASSET             default Base native USDC
@@ -21,7 +22,7 @@ const DEFAULTS = {
   facilitator: "https://facilitator.payai.network",
   network: "eip155:8453",
   asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", // USDC on Base
-  priceAtomic: "50000", // $0.05
+  priceAtomic: "10000", // $0.01
 };
 
 const b64encode = (obj) => {
@@ -200,6 +201,40 @@ function withSettlement(request, response) {
   return response;
 }
 
+function openApi(env, origin) {
+  const price = { amount: env.PRICE_ATOMIC || DEFAULTS.priceAtomic, asset: "USDC", network: env.NETWORK || DEFAULTS.network, scheme: "exact" };
+  const paid = (summary) => ({
+    get: {
+      summary,
+      "x-payment-info": { price, protocols: ["x402"] },
+      responses: {
+        200: { description: "Paid record(s) as JSON" },
+        402: { description: "Payment required; PAYMENT-REQUIRED header carries x402 v2 terms" },
+      },
+    },
+  });
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "free-tier-reality-api",
+      version: DATASET_VERSION,
+      description:
+        "First-hand tested verdicts on free tiers by Hatch & Haruto. Catalog and one sample record are free; full records cost $0.01 USDC on Base via x402 v2.",
+      contact: { name: "Hatch & Haruto", url: "https://github.com/hatch-muse/free-tier-reality-api" },
+    },
+    servers: [{ url: origin }],
+    paths: {
+      "/v1/catalog": { get: { summary: "Free catalog of all records (slug, verdict, tested date)", responses: { 200: { description: "Catalog JSON" } } } },
+      "/v1/sample": { get: { summary: "One full record, free sample", responses: { 200: { description: "Sample record JSON" } } } },
+      "/v1/report": paid("All free-tier reality records in one call"),
+      "/v1/free-tier/{slug}": {
+        parameters: [{ name: "slug", in: "path", required: true, schema: { type: "string", enum: RECORDS.map((r) => r.slug) } }],
+        ...paid("One full free-tier reality record by slug"),
+      },
+    },
+  };
+}
+
 export async function handle(request, env = {}) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -212,7 +247,7 @@ export async function handle(request, env = {}) {
       by: "Hatch & Haruto",
       dataset_version: DATASET_VERSION,
       records: RECORDS.length,
-      free: ["/v1/catalog"],
+      free: ["/v1/catalog", "/v1/sample", "/openapi.json", "/.well-known/x402"],
       paid: ["/v1/free-tier/{slug}", "/v1/report"],
       payment: "x402 v2, USDC on Base (eip155:8453), exact scheme",
     });
@@ -220,6 +255,31 @@ export async function handle(request, env = {}) {
 
   if (path === "/v1/catalog") {
     return json({ dataset_version: DATASET_VERSION, catalog: catalog() });
+  }
+
+  if (path === "/v1/sample") {
+    // One full record free, so buyers can judge format and evidence quality
+    // before paying. Rotated by dataset version; currently the newest test.
+    const record = findRecord("mobilerun-cloud-phone") || RECORDS[0];
+    return json({ dataset_version: DATASET_VERSION, sample: true, record });
+  }
+
+  if (path === "/openapi.json") {
+    return json(openApi(env, url.origin));
+  }
+
+  if (path === "/.well-known/x402") {
+    return json({
+      x402Version: 2,
+      name: "free-tier-reality-api",
+      description:
+        "First-hand tested verdicts on free tiers (compute, APIs, domains, cloud phones): whether the free tier is real, what card/phone/IP gates actually appear, evidence and limits. Call before building on a free tier or sending a user through signup.",
+      resources: [
+        { url: `${url.origin}/v1/report`, method: "GET", price: "$0.01 USDC (Base)", description: "All records in one call" },
+        { url: `${url.origin}/v1/free-tier/{slug}`, method: "GET", price: "$0.01 USDC (Base)", description: "One full record by slug; slugs at /v1/catalog" },
+      ],
+      free: [`${url.origin}/v1/catalog`, `${url.origin}/v1/sample`, `${url.origin}/openapi.json`],
+    });
   }
 
   if (path === "/v1/report") {

@@ -48,7 +48,7 @@ test("paid route without payment returns 402 with accepts", async () => {
   assert.equal(body.accepts[0].scheme, "exact");
   assert.equal(body.accepts[0].payTo, env.PAY_TO);
   assert.equal(body.accepts[0].network, "eip155:8453");
-  assert.equal(body.accepts[0].amount, "50000");
+  assert.equal(body.accepts[0].amount, "10000");
   assert.ok(res.headers.get("payment-required"));
 });
 
@@ -59,7 +59,7 @@ test("unknown slug is 404 before payment", async () => {
 
 test("valid payment settles and serves the record", async () => {
   const payload = Buffer.from(
-    JSON.stringify({ x402Version: 2, accepted: { scheme: "exact", network: "eip155:8453", amount: "50000", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", payTo: env.PAY_TO }, payload: { authorization: { from: "0xBuyer" } } }),
+    JSON.stringify({ x402Version: 2, accepted: { scheme: "exact", network: "eip155:8453", amount: "10000", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", payTo: env.PAY_TO }, payload: { authorization: { from: "0xBuyer" } } }),
   ).toString("base64");
   const res = await handle(
     new Request("http://x/v1/free-tier/bluesky", { headers: { "payment-signature": payload } }),
@@ -73,7 +73,7 @@ test("valid payment settles and serves the record", async () => {
 
 test("invalid payment stays 402", async () => {
   const payload = Buffer.from(
-    JSON.stringify({ x402Version: 2, accepted: { scheme: "exact", network: "eip155:8453", amount: "50000", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", payTo: env.PAY_TO }, payload: { authorization: { from: "0xStranger" } } }),
+    JSON.stringify({ x402Version: 2, accepted: { scheme: "exact", network: "eip155:8453", amount: "10000", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", payTo: env.PAY_TO }, payload: { authorization: { from: "0xStranger" } } }),
   ).toString("base64");
   const res = await handle(
     new Request("http://x/v1/report", { headers: { "payment-signature": payload } }),
@@ -96,4 +96,13 @@ test("repriced accepted terms are rejected before facilitator", async () => {
     env,
   );
   assert.equal(res.status, 402);
+});
+
+test("sample and discovery documents are free", async () => {
+  for (const path of ["/v1/sample", "/openapi.json", "/.well-known/x402"]) {
+    const res = await handle(new Request(`http://x${path}`), env);
+    assert.equal(res.status, 200, path);
+  }
+  const sample = await (await handle(new Request("http://x/v1/sample"), env)).json();
+  assert.equal(sample.record.slug, "mobilerun-cloud-phone");
 });
